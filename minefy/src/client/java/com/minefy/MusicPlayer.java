@@ -1,0 +1,60 @@
+package com.minefy;
+import net.fabricmc.loader.api.FabricLoader;
+import java.io.File;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+/** MusicManager: library lokal, queue, favorites, recent, dan kontrol pemutaran. Provider lain (Spotify/YouTube) menyusul. */
+public class MusicPlayer {
+  public static final MusicPlayer I = new MusicPlayer();
+  public final List<Track> tracks = new CopyOnWriteArrayList<>(); public final LinkedList<Integer> recent = new LinkedList<>(); private final Set<String> known = ConcurrentHashMap.newKeySet();
+  public final AudioEngine audio = new AudioEngine(); public Config cfg = Config.load();
+  public volatile int cur = -1; public volatile boolean playing, loaded, shuffle, repeat, scanning; public String query = ""; public int tab = 1, view, source = cfg.source;
+  private final Random rnd = new Random();
+  public static File musicDir() { File d = FabricLoader.getInstance().getConfigDir().resolve("minefy/music").toFile(); d.mkdirs(); return d; }
+  public void scan() {
+    if (scanning) return; scanning = true;
+    Thread t = new Thread(() -> {
+      try { scanDir(musicDir(), ""); if (recent.isEmpty()) for (String n : cfg.recent) for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).file.getName().equals(n)) { recent.add(i); break; } }
+      finally { scanning = false; }
+    }, "minefy-scan");
+    t.setDaemon(true); t.start();
+  }
+  private void scanDir(File dir, String pl) {
+    File[] fs = dir.listFiles(); if (fs == null) return; Arrays.sort(fs);
+    for (File f : fs) {
+      if (f.isDirectory()) { if (pl.isEmpty()) scanDir(f, f.getName()); continue; }
+      String l = f.getName().toLowerCase(); if (!(l.endsWith(".mp3") || l.endsWith(".mp4") || l.endsWith(".m4a") || l.endsWith(".wav"))) continue;
+      if (!known.add(f.getAbsolutePath())) continue;
+      try { tracks.add(new Track(f, pl)); if (cur < 0) cur = 0; } catch (Throwable e) { MinefyClient.LOG.warn("Lewati {}: {}", f.getName(), e.toString()); }
+    }
+  }
+  public Track track() { int c = cur; return c >= 0 && c < tracks.size() ? tracks.get(c) : null; }
+  public boolean isFav(Track t) { return cfg.favorites.contains(t.file.getName()); }
+  public void toggleFav(Track t) { if (!cfg.favorites.remove(t.file.getName())) cfg.favorites.add(t.file.getName()); cfg.save(); }
+  public void select(int i) {
+    if (tracks.isEmpty()) return; cur = Math.floorMod(i, tracks.size()); playing = cfg.player; loaded = true;
+    recent.remove((Integer) cur); recent.addFirst(cur); while (recent.size() > 8) recent.removeLast();
+    Track t = tracks.get(cur); cfg.recent.remove(t.file.getName()); cfg.recent.add(0, t.file.getName()); while (cfg.recent.size() > 8) cfg.recent.remove(cfg.recent.size() - 1); cfg.save();
+    t.ensureLyrics(); audio.play(t.file, 0, !playing);
+  }
+  public void stop() { audio.halt(); playing = false; loaded = false; }
+  public void toggle() { if (!cfg.player || track() == null) return; if (!loaded) { select(cur); return; } playing = !playing; audio.setPaused(!playing); }
+  public void next() { select(shuffle && tracks.size() > 1 ? rnd.nextInt(tracks.size()) : cur + 1); }
+  public void prev() { if (position() > 4) seek(0); else select(cur - 1); }
+  public void seek(double s) { Track t = track(); if (t != null && loaded) audio.play(t.file, Math.max(0, Math.min(s, t.duration - 0.5)), !playing); }
+  public double position() { return loaded ? audio.position() : 0; }
+  public void tick() {
+    audio.setVolume(cfg.volume / 100f);
+    if (!cfg.player && playing) { playing = false; audio.setPaused(true); }
+    if (loaded && audio.hasFailed()) { stop(); return; }
+    if (loaded && playing && audio.isFinished()) { if (repeat) select(cur); else next(); }
+  }
+  /** mode: 0 semua, 1 recent, 2 favorites, 3 hanya yang ada di playlist (subfolder). Query memfilter judul/artis/album/playlist. */
+  public List<Integer> list(int mode) {
+    List<Integer> out = new ArrayList<>(); String q = query.toLowerCase().trim(); int n = tracks.size(); List<Integer> src = new ArrayList<>();
+    if (mode == 1) { for (int i : recent) if (i < n) src.add(i); } else for (int i = 0; i < n; i++) src.add(i);
+    for (int i : src) { Track t = tracks.get(i); if (mode == 2 && !isFav(t)) continue; if (mode == 3 && t.playlist.isEmpty()) continue; if (q.isEmpty() || (t.title + " " + t.artist + " " + t.album + " " + t.playlist).toLowerCase().contains(q)) out.add(i); }
+    return out;
+  }
+}
