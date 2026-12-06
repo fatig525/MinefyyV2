@@ -11,8 +11,6 @@ dependencies {
   modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
   implementation "com.googlecode.soundlibs:jlayer:1.0.1.4"
   include "com.googlecode.soundlibs:jlayer:1.0.1.4"
-  implementation "net.sourceforge.jaadec:jaad:0.8.+"
-  include "net.sourceforge.jaadec:jaad:0.8.+"
 }
 processResources { inputs.property 'version', project.version; filesMatching('fabric.mod.json') { expand 'version': project.version } }
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }

@@ -24,7 +24,7 @@ public class MusicPlayer {
     File[] fs = dir.listFiles(); if (fs == null) return; Arrays.sort(fs);
     for (File f : fs) {
       if (f.isDirectory()) { if (pl.isEmpty()) scanDir(f, f.getName()); continue; }
-      String l = f.getName().toLowerCase(); if (!(l.endsWith(".mp3") || l.endsWith(".mp4") || l.endsWith(".m4a") || l.endsWith(".wav"))) continue;
+      String l = f.getName().toLowerCase(); if (!(l.endsWith(".mp3") || l.endsWith(".wav"))) continue;
       if (!known.add(f.getAbsolutePath())) continue;
       try { tracks.add(new Track(f, pl)); if (cur < 0) cur = 0; } catch (Throwable e) { MinefyClient.LOG.warn("Lewati {}: {}", f.getName(), e.toString()); }
     }

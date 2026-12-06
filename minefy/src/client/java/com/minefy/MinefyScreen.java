@@ -91,7 +91,7 @@ public class MinefyScreen extends Screen {
     for (int i = 0; i < 4; i++) { int x = 178 + i * 61; float h = hv("t." + i, in(lx, ly, x, 14, 58, 14) && on); if (p.tab != i && h > .02f) Glass.rrect(c, x, 14, 58, 14, 7, Glass.argb((int) (30 * h * cb / 255f), 0xFFFFFF)); ctr(c, TABS[i], x + 29, 17, p.tab == i ? 0xFFFFFF : 0xD0D3D9, cb); }
     float sh = hv("ms", in(lx, ly, 178, 34, 242, 18) && on); Glass.rrect(c, 178, 34, 242, 18, 9, Glass.argb((int) ((46 + 30 * sh) * cb / 255f), 0x10141B)); Glass.magnifier(c, 186, 39, Glass.argb(cb, 0xFFFFFF)); txt(c, p.query.isEmpty() ? "Search songs, artists, albums..." : trim(p.query, 200), 200, 39, p.query.isEmpty() ? 0xB8BCC2 : 0xFFFFFF, cb);
     List<Integer> vis = p.list(TABMODE[p.tab]); scrollT = MathHelper.clamp(scrollT, 0, Math.max(0, vis.size() - 4)); Anim.to("scroll", scrollT, 14);
-    if (vis.isEmpty()) { txt(c, p.tracks.isEmpty() ? "Belum ada lagu." : "Tidak ada lagu di sini.", 186, 74, 0xFFFFFF, cb); if (p.tracks.isEmpty()) { txt(c, "Taruh .mp3 .mp4 .m4a .wav di", 186, 88, 0xD0D3D9, cb); txt(c, "config/minefy/music", 186, 100, 0xD0D3D9, cb); } }
+    if (vis.isEmpty()) { txt(c, p.tracks.isEmpty() ? "Belum ada lagu." : "Tidak ada lagu di sini.", 186, 74, 0xFFFFFF, cb); if (p.tracks.isEmpty()) { txt(c, "Taruh .mp3 atau .wav di", 186, 88, 0xD0D3D9, cb); txt(c, "config/minefy/music", 186, 100, 0xD0D3D9, cb); } }
     for (int r = 0; r < vis.size(); r++) {
       float yf = 56 + rowOff(r) * 26; float fade = Math.min(MathHelper.clamp((yf - 50) / 6f, 0, 1), MathHelper.clamp((164 - (yf + 24)) / 6f, 0, 1)); if (fade <= .02f) continue;
       int idx = vis.get(r), y = Math.round(yf), ra = (int) (cb * fade); Track q = p.tracks.get(idx); boolean cur = idx == p.cur && p.loaded;
@@ -105,7 +105,7 @@ public class MinefyScreen extends Screen {
   private void emptyMsg(DrawContext c, int ca) {
     if (p.source == 1) { txt(c, "Spotify belum terhubung.", 140, 110, 0xFFFFFF, ca); txt(c, "Login OAuth dan pencarian Spotify menyusul di tahap berikutnya.", 140, 124, 0xD0D3D9, ca); }
     else if (p.source == 2) { txt(c, "YouTube Music belum terhubung.", 140, 110, 0xFFFFFF, ca); txt(c, "Pencarian metadata YouTube menyusul di tahap berikutnya.", 140, 124, 0xD0D3D9, ca); }
-    else if (p.tracks.isEmpty()) { txt(c, p.scanning ? "Memindai folder musik..." : "Belum ada lagu lokal.", 140, 110, 0xFFFFFF, ca); txt(c, "Taruh .mp3 .mp4 .m4a .wav di config/minefy/music, lalu klik Rescan di Local Files.", 140, 124, 0xD0D3D9, ca); }
+    else if (p.tracks.isEmpty()) { txt(c, p.scanning ? "Memindai folder musik..." : "Belum ada lagu lokal.", 140, 110, 0xFFFFFF, ca); txt(c, "Taruh .mp3 atau .wav di config/minefy/music, lalu klik Rescan di Local Files.", 140, 124, 0xD0D3D9, ca); }
     else txt(c, "Tidak ada hasil.", 140, 110, 0xFFFFFF, ca);
   }
   private void searchR(DrawContext c, double lx, double ly, int ca) {
