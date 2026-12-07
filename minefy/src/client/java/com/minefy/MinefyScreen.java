@@ -8,18 +8,18 @@ import net.minecraft.util.math.MathHelper;
 import java.util.List;
 /** GUI utama 7Sins Music: Dynamic Island + navigation pill + halaman MENU / MUSIC / SEARCH / SPEC / SETTINGS. */
 public class MinefyScreen extends Screen {
-  public enum Page { NONE, MENU, MUSIC, SEARCH, SPEC, SETTINGS }
+  public enum Page { NONE, MENU, MUSIC, SEARCH, LYRICS, STYLE, SPEC, SETTINGS }
   public static Page last = Page.MUSIC;
   private Page page, shown; private final MusicPlayer p = MusicPlayer.I; private TextFieldWidget search; private boolean closing, focusReq; private int scrollT, navY, curOx, curOy; private float curS = 1;
   private static final String[] TABS = {"Playlist", "Library", "Recent", "Favorites"}, SIDE = {"Search", "Recently Played", "Favorites", "Playlists", "Local Files"}, SRC = {"All", "Spotify", "YouTube Music", "Local"},
-    TGN = {"Enable Music Player", "Enable Dynamic Island", "Enable Audio Visualizer", "Enable Floating 3D Lyrics", "Enable Lyrics Animation", "Auto Sync Lyrics"}, SLN = {"Blur Intensity", "UI Scale", "Animation Speed", "Music Volume"};
+    TGN = {"Enable Music Player", "Enable Dynamic Island", "Enable Audio Visualizer", "Enable Floating 3D Lyrics", "Enable Lyrics Animation", "Auto Sync Lyrics", "Follow Spotify"}, LSRC = {"Auto", "LRCLIB", "NetEase"}, SLN = {"Blur Intensity", "UI Scale", "Animation Speed", "Music Volume"};
   private static final int[] TABMODE = {3, 0, 1, 2}, SIDEMODE = {0, 1, 2, 3, 0}, SMIN = {0, 70, 50, 0}, SMAX = {100, 130, 200, 100}, SSTEP = {5, 5, 10, 5}, CHIPX = {128, 174, 246, 344}, CHIPW = {40, 66, 92, 54};
-  private static int[] dim(Page g) { return switch (g) { case MENU -> new int[]{420, 118}; case SEARCH -> new int[]{640, 232}; case SPEC -> new int[]{580, 150}; case SETTINGS -> new int[]{580, 170}; default -> new int[]{580, 170}; }; }
+  private static int[] dim(Page g) { return switch (g) { case MENU -> new int[]{420, 118}; case SEARCH -> new int[]{640, 232}; case SPEC -> new int[]{580, 150}; case SETTINGS -> new int[]{580, 210}; default -> new int[]{580, 170}; }; }
   public MinefyScreen(Page start) {
     super(Text.literal("7Sins Music")); page = start; shown = start != Page.NONE ? start : (last == Page.NONE ? Page.MUSIC : last); int[] d = dim(shown);
-    Anim.set("scr.open", 0); Anim.set("pg", 0); Anim.set("pw", d[0]); Anim.set("ph", d[1]); Anim.set("po", page == Page.NONE ? 0 : 1); Anim.set("nav.x", navIdx() * 64); Anim.set("scroll", 0); focusReq = start == Page.SEARCH;
+    Anim.set("scr.open", 0); Anim.set("pg", 0); Anim.set("pw", d[0]); Anim.set("ph", d[1]); Anim.set("po", page == Page.NONE ? 0 : 1); Anim.set("nav.x", navIdx() * 62); Anim.set("scroll", 0); focusReq = start == Page.SEARCH;
   }
-  private int navIdx() { return switch (page) { case MENU -> 0; case SPEC -> 2; case SETTINGS -> 3; default -> 1; }; }
+  private int navIdx() { return switch (page) { case MENU -> 0; case LYRICS -> 2; case STYLE -> 3; case SPEC -> 4; case SETTINGS -> 5; default -> 1; }; }
   private void go(Page np) { if (np == page) return; page = np; if (np != Page.NONE) shown = np; Anim.set("pg", 0); Anim.set("scroll", 0); scrollT = 0; if (np == Page.SEARCH) focusReq = true; }
   @Override public boolean shouldPause() { return false; }
   @Override public void renderBackground(DrawContext c, int mx, int my, float d) {}
@@ -35,9 +35,9 @@ public class MinefyScreen extends Screen {
   private static boolean in(double x, double y, int bx, int by, int w, int h) { return x >= bx && x < bx + w && y >= by && y < by + h; }
   private static String fmt(double s) { int t = (int) s; return t / 60 + ":" + String.format("%02d", t % 60); }
   private float hv(String k, boolean hot) { return Anim.to(k, hot ? 1 : 0, 18); }
-  private void art(DrawContext c, int x, int y, int sz, int r, Track t, int ca) { Glass.rrectGradient(c, x, y, sz, sz, r, t != null ? t.c1 : 0xC7CCD4, t != null ? t.c2 : 0x6F7A8C); if (ca < 250) Glass.rrect(c, x, y, sz, sz, r, Glass.argb(255 - ca, 0x3A404A)); }
-  private boolean tget(int id) { Config g = p.cfg; return switch (id) { case 0 -> g.player; case 1 -> g.topBar; case 2 -> g.visualizer; case 3 -> g.lyrics3d; case 4 -> g.lyricsAnim; default -> g.autoSync; }; }
-  private void tflip(int id) { Config g = p.cfg; switch (id) { case 0 -> g.player = !g.player; case 1 -> g.topBar = !g.topBar; case 2 -> g.visualizer = !g.visualizer; case 3 -> g.lyrics3d = !g.lyrics3d; case 4 -> g.lyricsAnim = !g.lyricsAnim; default -> g.autoSync = !g.autoSync; } g.save(); }
+  private void art(DrawContext c, int x, int y, int sz, int r, Track t, int ca) { Glass.cover(c, x, y, sz, r, t, ca); }
+  private boolean tget(int id) { Config g = p.cfg; return switch (id) { case 0 -> g.player; case 1 -> g.topBar; case 2 -> g.visualizer; case 3 -> g.lyrics3d; case 4 -> g.lyricsAnim; case 6 -> g.followSpotify; case 7 -> g.lyricBold; default -> g.autoSync; }; }
+  private void tflip(int id) { Config g = p.cfg; switch (id) { case 0 -> g.player = !g.player; case 1 -> g.topBar = !g.topBar; case 2 -> g.visualizer = !g.visualizer; case 3 -> g.lyrics3d = !g.lyrics3d; case 4 -> g.lyricsAnim = !g.lyricsAnim; case 6 -> g.followSpotify = !g.followSpotify; case 7 -> g.lyricBold = !g.lyricBold; default -> g.autoSync = !g.autoSync; } g.save(); }
   private int sget(int i) { Config g = p.cfg; return switch (i) { case 0 -> g.blur; case 1 -> g.uiScale; case 2 -> g.animSpeed; default -> g.volume; }; }
   private void sset(int i, int v) { Config g = p.cfg; v = Math.max(SMIN[i], Math.min(SMAX[i], v)); switch (i) { case 0 -> g.blur = v; case 1 -> g.uiScale = v; case 2 -> g.animSpeed = v; default -> g.volume = v; } g.save(); }
   private void tog(DrawContext c, int x, int y, int id, int ca) { float tg = Anim.to("tg." + id, tget(id) ? 1 : 0, 16); Glass.rrect(c, x, y, 26, 13, 6, Glass.argb((int) ((55 + 100 * tg) * ca / 255f), 0xFFFFFF)); Glass.rrect(c, x + 1 + Math.round(13 * tg), y + 1, 11, 11, 5, Glass.argb(ca, 0xFFFFFF)); }
@@ -53,7 +53,7 @@ public class MinefyScreen extends Screen {
     if (pk > .02f) {
       c.getMatrices().pushMatrix(); c.getMatrices().translate(ox + aw * s / 2f, oy + (1 - pk) * -10); float pop = .94f + .06f * pk; c.getMatrices().scale(s * pop, s * pop); c.getMatrices().translate(-aw / 2f, 0);
       Glass.glass(c, 0, 0, Math.round(aw), Math.round(ah), 20, pk); double lx = (mx - ox) / s, ly = (my - oy) / s; int ca = (int) (255 * pk * pg);
-      if (ca > 4) { if (shown == Page.MENU) menuR(c, lx, ly, ca); else if (shown == Page.MUSIC) musicR(c, lx, ly, ca); else if (shown == Page.SEARCH) searchR(c, lx, ly, ca); else if (shown == Page.SPEC) specR(c, ca); else if (shown == Page.SETTINGS) settingsR(c, lx, ly, ca); }
+      if (ca > 4) { if (shown == Page.MENU) menuR(c, lx, ly, ca); else if (shown == Page.MUSIC) musicR(c, lx, ly, ca); else if (shown == Page.SEARCH) searchR(c, lx, ly, ca); else if (shown == Page.LYRICS) lyricsR(c, lx, ly, ca); else if (shown == Page.STYLE) styleR(c, lx, ly, ca); else if (shown == Page.SPEC) specR(c, ca); else if (shown == Page.SETTINGS) settingsR(c, lx, ly, ca); }
       c.getMatrices().popMatrix();
     }
     boolean sv = shown == Page.SEARCH && page == Page.SEARCH && pk >= .98f && pg >= .98f && Math.abs(aw - 640) < .6f && Math.abs(ah - 232) < .6f;
@@ -62,12 +62,12 @@ public class MinefyScreen extends Screen {
     super.render(c, mx, my, delta);
   }
   private void nav(DrawContext c, int mx, int my, float a) {
-    int w = 272, x = (width - w) / 2, y = navY, ta = (int) (255 * a), idx = navIdx(); Glass.glass(c, x, y, w, 22, 11, a); float nx = Anim.to("nav.x", idx * 64, 16); Glass.rrect(c, x + 9 + Math.round(nx), y + 3, 62, 16, 8, Glass.argb((int) (80 * a), 0xFFFFFF));
-    String[] L = {"MENU", "Music", "Spec", "Settings"};
-    for (int i = 0; i < 4; i++) {
-      int ix = x + 8 + i * 64; float h = hv("nv." + i, in(mx, my, ix, y, 64, 22)); if (i != idx && h > .02f) Glass.rrect(c, ix + 1, y + 3, 62, 16, 8, Glass.argb((int) (30 * h * a), 0xFFFFFF));
-      int col = Glass.argb(ta, 0xFFFFFF), tw = textRenderer.getWidth(L[i]), ic = i == 0 ? 0 : 14, sx = ix + 32 - (tw + ic) / 2;
-      if (i == 1) Glass.note(c, sx, y + 4, col); else if (i == 2) Glass.bars(c, sx, y + 6, col); else if (i == 3) Glass.gear(c, sx + 5, y + 11, col);
+    int n = 6, iw = 62, w = n * iw + 16, x = (width - w) / 2, y = navY, ta = (int) (255 * a), idx = navIdx(); Glass.glass(c, x, y, w, 22, 11, a); float nx = Anim.to("nav.x", idx * iw, 16); Glass.rrect(c, x + 9 + Math.round(nx), y + 3, iw - 2, 16, 8, Glass.argb((int) (80 * a), 0xFFFFFF));
+    String[] L = {"MENU", "Music", "Lyrics", "Style", "Spec", "Settings"};
+    for (int i = 0; i < n; i++) {
+      int ix = x + 8 + i * iw; float h = hv("nv." + i, in(mx, my, ix, y, iw, 22)); if (i != idx && h > .02f) Glass.rrect(c, ix + 1, y + 3, iw - 2, 16, 8, Glass.argb((int) (30 * h * a), 0xFFFFFF));
+      int col = Glass.argb(ta, 0xFFFFFF), tw = textRenderer.getWidth(L[i]), ic = i == 0 ? 0 : 14, sx = ix + iw / 2 - (tw + ic) / 2;
+      if (i == 1) Glass.note(c, sx, y + 4, col); else if (i == 2) Glass.lines(c, sx, y + 5, col); else if (i == 3) Glass.palette(c, sx, y + 5, col); else if (i == 4) Glass.bars(c, sx, y + 6, col); else if (i == 5) Glass.gear(c, sx + 5, y + 11, col);
       txt(c, L[i], sx + ic, y + 7, idx == i ? 0xFFFFFF : 0xD0D3D9, ta);
     }
   }
@@ -87,6 +87,7 @@ public class MinefyScreen extends Screen {
     txt(c, fmt(pos), 14, 94, 0xD6D9DE, cb); String ds = fmt(dur); txt(c, ds, 154 - textRenderer.getWidth(ds), 94, 0xD6D9DE, cb);
     ctl(c, "sh", 26, 124, lx, ly, 10, p.shuffle, cb); ctl(c, "pv", 54, 124, lx, ly, 10, false, cb); ctl(c, "pp", 84, 124, lx, ly, 13, true, cb); ctl(c, "nx", 114, 124, lx, ly, 10, false, cb); ctl(c, "rp", 142, 124, lx, ly, 10, p.repeat, cb);
     int ic = Glass.argb(cb, 0xFFFFFF); Glass.shuffle(c, 26, 124, ic); Glass.prev(c, 54, 124, 8, ic); if (p.playing) Glass.pause(c, 84, 124, 10, ic); else Glass.play(c, 85, 124, 10, ic); Glass.next(c, 114, 124, 8, ic); Glass.repeat(c, 142, 124, ic);
+    int vv = p.cfg.volume; txt(c, "Vol", 14, 148, 0xD6D9DE, cb); Glass.rrect(c, 38, 151, 94, 3, 1, Glass.argb((int) (70 * ca / 255f), 0xFFFFFF)); Glass.rrect(c, 38, 151, Math.max(3, 94 * vv / 100), 3, 1, Glass.argb(cb, 0xFFFFFF)); Glass.rrect(c, 35 + 94 * vv / 100, 148, 6, 9, 3, Glass.argb(cb, 0xFFFFFF)); txt(c, vv + "%", 138, 148, 0xD6D9DE, cb);
     float tx = Anim.to("tab.x", 178 + p.tab * 61, 16); Glass.rrect(c, Math.round(tx), 14, 58, 14, 7, Glass.argb((int) (72 * cb / 255f), 0xFFFFFF));
     for (int i = 0; i < 4; i++) { int x = 178 + i * 61; float h = hv("t." + i, in(lx, ly, x, 14, 58, 14) && on); if (p.tab != i && h > .02f) Glass.rrect(c, x, 14, 58, 14, 7, Glass.argb((int) (30 * h * cb / 255f), 0xFFFFFF)); ctr(c, TABS[i], x + 29, 17, p.tab == i ? 0xFFFFFF : 0xD0D3D9, cb); }
     float sh = hv("ms", in(lx, ly, 178, 34, 242, 18) && on); Glass.rrect(c, 178, 34, 242, 18, 9, Glass.argb((int) ((46 + 30 * sh) * cb / 255f), 0x10141B)); Glass.magnifier(c, 186, 39, Glass.argb(cb, 0xFFFFFF)); txt(c, p.query.isEmpty() ? "Search songs, artists, albums..." : trim(p.query, 200), 200, 39, p.query.isEmpty() ? 0xB8BCC2 : 0xFFFFFF, cb);
@@ -94,7 +95,7 @@ public class MinefyScreen extends Screen {
     if (vis.isEmpty()) { txt(c, p.tracks.isEmpty() ? "Belum ada lagu." : "Tidak ada lagu di sini.", 186, 74, 0xFFFFFF, cb); if (p.tracks.isEmpty()) { txt(c, "Taruh .mp3 atau .wav di", 186, 88, 0xD0D3D9, cb); txt(c, "config/minefy/music", 186, 100, 0xD0D3D9, cb); } }
     for (int r = 0; r < vis.size(); r++) {
       float yf = 56 + rowOff(r) * 26; float fade = Math.min(MathHelper.clamp((yf - 50) / 6f, 0, 1), MathHelper.clamp((164 - (yf + 24)) / 6f, 0, 1)); if (fade <= .02f) continue;
-      int idx = vis.get(r), y = Math.round(yf), ra = (int) (cb * fade); Track q = p.tracks.get(idx); boolean cur = idx == p.cur && p.loaded;
+      int idx = vis.get(r), y = Math.round(yf), ra = (int) (cb * fade); Track q = p.tracks.get(idx); boolean cur = idx == p.cur && p.loaded && !p.spotMode();
       float h = hv("r." + idx, in(lx, ly, 178, y, 242, 24) && ly >= 52 && ly < 164 && on), cv = Anim.to("rc." + idx, cur ? 1 : 0, 14); int bga = (int) ((64 * cv + 32 * h * (1 - cv)) * ra / 255f); if (bga > 1) Glass.rrect(c, 178, y, 242, 24, 9, Glass.argb(bga, 0xFFFFFF));
       art(c, 183, y + 3, 18, 5, q, ra); txt(c, trim(q.title, 150), 207, y + 3, 0xFFFFFF, ra); txt(c, trim(q.artist, 150), 207, y + 13, 0xCDD0D6, ra);
       if (cur) Glass.eq(c, 396, y + 6, p.playing, Glass.argb(ra, 0xFFFFFF)); else { String d = fmt(q.duration); txt(c, d, 412 - textRenderer.getWidth(d), y + 8, 0xCDD0D6, ra); }
@@ -119,7 +120,7 @@ public class MinefyScreen extends Screen {
     List<Integer> vis = p.source == 1 || p.source == 2 ? List.of() : p.list(SIDEMODE[p.view]); scrollT = MathHelper.clamp(scrollT, 0, Math.max(0, vis.size() - 5)); Anim.to("scroll", scrollT, 14); if (vis.isEmpty()) emptyMsg(c, ca);
     for (int r = 0; r < vis.size(); r++) {
       float yf = 80 + rowOff(r) * 28; float fade = Math.min(MathHelper.clamp((yf - 74) / 6f, 0, 1), MathHelper.clamp((226 - (yf + 26)) / 6f, 0, 1)); if (fade <= .02f) continue;
-      int idx = vis.get(r), y = Math.round(yf), ra = (int) (ca * fade); Track q = p.tracks.get(idx); boolean cur = idx == p.cur && p.loaded;
+      int idx = vis.get(r), y = Math.round(yf), ra = (int) (ca * fade); Track q = p.tracks.get(idx); boolean cur = idx == p.cur && p.loaded && !p.spotMode();
       float h = hv("r." + idx, in(lx, ly, 128, y, 500, 26) && ly >= 76 && ly < 226), cv = Anim.to("rc." + idx, cur ? 1 : 0, 14); int bga = (int) ((64 * cv + 32 * h * (1 - cv)) * ra / 255f); if (bga > 1) Glass.rrect(c, 128, y, 500, 26, 10, Glass.argb(bga, 0xFFFFFF));
       art(c, 134, y + 3, 20, 5, q, ra); txt(c, trim(q.title, 220), 162, y + 4, 0xFFFFFF, ra); txt(c, trim(q.artist + (q.playlist.isEmpty() ? "" : "  |  " + q.playlist), 220), 162, y + 14, 0xCDD0D6, ra);
       Glass.rrect(c, 400, y + 5, 54, 16, 8, Glass.argb((int) (36 * ra / 255f), 0xFFFFFF)); Glass.folder(c, 406, y + 9, Glass.argb(ra, 0xFFFFFF)); txt(c, "Local", 420, y + 9, 0xFFFFFF, ra);
@@ -143,20 +144,71 @@ public class MinefyScreen extends Screen {
   }
   private void settingsR(DrawContext c, double lx, double ly, int ca) {
     c.fill(284, 14, 285, 156, Glass.argb((int) (50 * ca / 255f), 0xFFFFFF));
-    for (int i = 0; i < 6; i++) { int y = 16 + i * 24; float h = hv("st." + i, in(lx, ly, 10, y - 4, 266, 22)); if (h > .02f) Glass.rrect(c, 10, y - 4, 266, 22, 9, Glass.argb((int) (26 * h * ca / 255f), 0xFFFFFF)); txt(c, TGN[i], 16, y + 2, 0xFFFFFF, ca); tog(c, 242, y, i, ca); }
+    for (int i = 0; i < 7; i++) { int y = 16 + i * 24; float h = hv("st." + i, in(lx, ly, 10, y - 4, 266, 22)); if (h > .02f) Glass.rrect(c, 10, y - 4, 266, 22, 9, Glass.argb((int) (26 * h * ca / 255f), 0xFFFFFF)); txt(c, TGN[i], 16, y + 2, 0xFFFFFF, ca); tog(c, 242, y, i, ca); }
     for (int i = 0; i < 4; i++) { int y = 14 + i * 26, v = sget(i); txt(c, SLN[i], 300, y + 4, 0xFFFFFF, ca); float f = (v - SMIN[i]) / (float) (SMAX[i] - SMIN[i]); float h = hv("sl." + i, in(lx, ly, 416, y, 112, 16));
       Glass.rrect(c, 420, y + 6, 100, 4, 2, Glass.argb((int) (60 * ca / 255f), 0xFFFFFF)); Glass.rrect(c, 420, y + 6, Math.max(4, (int) (100 * f)), 4, 2, Glass.argb(ca, 0xFFFFFF)); int kx = 420 + (int) (100 * f); Glass.rrect(c, kx - 4, y + 4 - Math.round(h), 8 + Math.round(h * 2), 8 + Math.round(h * 2), 5, Glass.argb(ca, 0xFFFFFF)); txt(c, v + "%", 534, y + 4, 0xD6D9DE, ca); }
     int y = 14 + 4 * 26; txt(c, "Default Music Source", 300, y + 4, 0xFFFFFF, ca); float h = hv("dsrc", in(lx, ly, 420, y, 104, 16)); Glass.rrect(c, 420, y, 104, 16, 8, Glass.argb((int) ((40 + 50 * h) * ca / 255f), 0xFFFFFF)); ctr(c, SRC[Math.max(0, Math.min(3, p.cfg.source))], 472, y + 4, 0xFFFFFF, ca);
-    txt(c, "Blur Intensity = tingkat kaca buram (ringan, tanpa shader).", 300, 150, 0xB8BCC2, ca);
+    int yb = 146; SpotifyBridge sb = p.sp; boolean ok = p.cfg.followSpotify && sb.session; txt(c, "Spotify Status", 300, yb + 2, 0xFFFFFF, ca); Glass.rrect(c, 392, yb + 3, 6, 6, 3, Glass.argb((int) ((ok ? 255 : 90) * ca / 255f), 0xFFFFFF));
+    txt(c, trim(!p.cfg.followSpotify ? "Follow Spotify: OFF" : (ok ? "Connected" : "Not connected - " + sb.status), 160), 402, yb + 2, ok ? 0xFFFFFF : 0xCDD0D6, ca);
+    Track tk = p.track(); txt(c, trim(ok ? "Now: " + sb.title + " - " + sb.artist : "Buka aplikasi Spotify (Windows) lalu putar lagu", 262), 300, yb + 14, 0xCDD0D6, ca);
+    String lst = tk == null ? "Lyrics: -" : (tk.lyrics.isEmpty() ? (tk.status.equals("searching") ? "Lyrics: mencari..." : "Lyrics: belum ada") : "Lyrics: " + tk.lyrics.size() + " baris" + (tk.hasWords() ? " (word by word)" : "")); txt(c, lst, 300, yb + 26, 0xCDD0D6, ca);
+    float rb = hv("rcb", in(lx, ly, 300, 186, 118, 16)), fb = hv("flb", in(lx, ly, 424, 186, 76, 16)), sc = hv("lsc", in(lx, ly, 506, 186, 62, 16));
+    Glass.rrect(c, 300, 186, 118, 16, 8, Glass.argb((int) ((40 + 50 * rb) * ca / 255f), 0xFFFFFF)); ctr(c, "Reconnect Spotify", 359, 190, 0xFFFFFF, ca); Glass.rrect(c, 424, 186, 76, 16, 8, Glass.argb((int) ((40 + 50 * fb) * ca / 255f), 0xFFFFFF)); ctr(c, "Find Lyrics", 462, 190, 0xFFFFFF, ca);
+    Glass.rrect(c, 506, 186, 62, 16, 8, Glass.argb((int) ((40 + 50 * sc) * ca / 255f), 0xFFFFFF)); ctr(c, LSRC[Math.floorMod(p.cfg.lyricSource, 3)], 537, 190, 0xFFFFFF, ca);
+  }
+  private static final int[] LMIN = {50, 50, 20}, LMAX = {200, 150, 100};
+  private void chip(DrawContext c, String key, String label, int x, int y, int w, int h, boolean sel, double lx, double ly, int ca) {
+    float hh = hv(key + "h", in(lx, ly, x, y, w, h)), sl = Anim.to(key + "s", sel ? 1 : 0, 16); Glass.rrect(c, x, y, w, h, h / 2, Glass.argb((int) ((30 + 70 * sl + 30 * hh) * ca / 255f), 0xFFFFFF)); ctr(c, label, x + w / 2, y + (h - 8) / 2, 0xFFFFFF, ca);
+  }
+  private void slider(DrawContext c, String key, String label, int x, int y, int v, int mn, int mx, double lx, double ly, int ca) {
+    float f = (v - mn) / (float) (mx - mn), h = hv(key, in(lx, ly, x + 76, y, 128, 16)); txt(c, label, x, y + 4, 0xFFFFFF, ca); Glass.rrect(c, x + 80, y + 6, 120, 4, 2, Glass.argb((int) (60 * ca / 255f), 0xFFFFFF)); Glass.rrect(c, x + 80, y + 6, Math.max(4, (int) (120 * f)), 4, 2, Glass.argb(ca, 0xFFFFFF));
+    int kx = x + 80 + (int) (120 * f); Glass.rrect(c, kx - 4, y + 4 - Math.round(h), 8 + Math.round(h * 2), 8 + Math.round(h * 2), 5, Glass.argb(ca, 0xFFFFFF)); txt(c, v + "%", x + 206, y + 4, 0xD6D9DE, ca);
+  }
+  private int sliderVal(double lx, int x, int mn, int mx, int step) { double f = MathHelper.clamp((lx - (x + 80)) / 120.0, 0, 1); return (int) Math.round((mn + f * (mx - mn)) / step) * step; }
+  private int lyv(int i) { Config g = p.cfg; return i == 0 ? g.lyricSize : i == 1 ? g.lyricDist : g.lyricOpacity; }
+  private void lset(int i, int v) { Config g = p.cfg; v = Math.max(LMIN[i], Math.min(LMAX[i], v)); if (i == 0) g.lyricSize = v; else if (i == 1) g.lyricDist = v; else g.lyricOpacity = v; g.save(); }
+  private void lyricsR(DrawContext c, double lx, double ly, int ca) {
+    Config g = p.cfg; c.fill(284, 14, 285, 156, Glass.argb((int) (50 * ca /255f), 0xFFFFFF));
+    txt(c, "Lyrics", 14, 20, 0xFFFFFF, ca); tog(c, 242, 18, 3, ca); txt(c, "Lyrics Style", 14, 46, 0xFFFFFF, ca);
+    for (int i = 0; i < 2; i++) chip(c, "lm." + i, FloatingLyrics.MODES[i], 14 + i * 104, 60, 100, 18, g.lyricMode == i, lx, ly, ca);
+    txt(c, "Animation", 14, 86, 0xFFFFFF, ca);
+    for (int i = 0; i < 5; i++) chip(c, "la." + i, FloatingLyrics.ANIMS[i], 14 + (i % 3) * 88, 100 + (i / 3) * 22, 84, 18, g.lyricAnimType == i, lx, ly, ca);
+    String[] nm = {"Size", "Distance", "Opacity"}; for (int i = 0; i < 3; i++) slider(c, "lsl." + i, nm[i], 300, 16 + i * 24, lyv(i), LMIN[i], LMAX[i], lx, ly, ca);
+    Glass.rrect(c, 300, 92, 266, 64, 14, Glass.argb((int) (46 * ca / 255f), 0x10141B)); FloatingLyrics.preview(c, textRenderer, "The sky sings along with you", g.lyricAnimType, 433, 124, 1.5f * g.lyricSize / 100f, ca);
+  }
+  private void lyricsC(double lx, double ly) {
+    Config g = p.cfg; if (in(lx, ly, 10, 14, 266, 22)) { tflip(3); return; }
+    for (int i = 0; i < 2; i++) if (in(lx, ly, 14 + i * 104, 60, 100, 18)) { g.lyricMode = i; g.save(); return; }
+    for (int i = 0; i < 5; i++) if (in(lx, ly, 14 + (i % 3) * 88, 100 + (i / 3) * 22, 84, 18)) { g.lyricAnimType = i; g.save(); return; }
+    for (int i = 0; i < 3; i++) if (in(lx, ly, 376, 16 + i * 24, 128, 16)) { lset(i, sliderVal(lx, 300, LMIN[i], LMAX[i], 10)); return; }
+  }
+  private void styleR(DrawContext c, double lx, double ly, int ca) {
+    Config g = p.cfg; int hov = -1;
+    for (int i = 0; i < 22; i++) {
+      int x = 14 + (i % 11) * 50, y = 30 + (i / 11) * 24; if (in(lx, ly, x, y, 46, 20)) hov = i; float sel = Anim.to("tc." + i, g.lyricTheme == i ? 1 : 0, 16);
+      if (sel > .02f) Glass.rrect(c, x - 2, y - 2, 50, 24, 9, Glass.argb((int) (90 * sel * ca / 255f), 0xFFFFFF));
+      for (int cx = 0; cx < 46; cx++) { int ins = Glass.inset(cx, 46, 7); c.fill(x + cx, y + ins, x + cx + 1, y + 20 - ins, 0xFF000000 | FloatingLyrics.color(i, cx / 45f)); }
+      if (ca < 250) Glass.rrect(c, x, y, 46, 20, 7, Glass.argb(255 - ca, 0x3A404A));
+    }
+    txt(c, "Text Color  -  " + FloatingLyrics.THEME_NAMES[hov >= 0 ? hov : g.lyricTheme], 14, 14, 0xFFFFFF, ca);
+    txt(c, "Effect", 14, 82, 0xFFFFFF, ca); for (int i = 0; i < 4; i++) chip(c, "fx." + i, FloatingLyrics.FX[i], 14 + i * 64, 94, 60, 16, g.lyricFx == i, lx, ly, ca);
+    txt(c, "Font: Minecraft  (font lain menyusul)", 300, 82, 0xB8BCC2, ca); txt(c, "Bold text", 300, 98, 0xFFFFFF, ca); tog(c, 380, 96, 7, ca);
+    Glass.rrect(c, 14, 118, 552, 42, 14, Glass.argb((int) (46 * ca / 255f), 0x10141B)); FloatingLyrics.preview(c, textRenderer, "The sky sings along with you", g.lyricAnimType, 290, 139, 1.7f * g.lyricSize / 100f, ca);
+  }
+  private void styleC(double lx, double ly) {
+    Config g = p.cfg;
+    for (int i = 0; i < 22; i++) if (in(lx, ly, 14 + (i % 11) * 50, 30 + (i / 11) * 24, 46, 20)) { g.lyricTheme = i; g.save(); return; }
+    for (int i = 0; i < 4; i++) if (in(lx, ly, 14 + i * 64, 94, 60, 16)) { g.lyricFx = i; g.save(); return; }
+    if (in(lx, ly, 296, 92, 150, 22)) tflip(7);
   }
   // ---------- input ----------
   @Override public boolean mouseClicked(Click click, boolean doubled) {
     if (closing) return true; if (super.mouseClicked(click, doubled)) return true; if (click.button() != 0) return false; double mx = click.x(), my = click.y();
     if (Island.click(mx, my, () -> go(Page.MUSIC))) return true;
-    if (Anim.get("po") > .5f && my >= navY && my < navY + 22) { int x = (width - 272) / 2; for (int i = 0; i < 4; i++) if (mx >= x + 8 + i * 64 && mx < x + 72 + i * 64) { go(new Page[]{Page.MENU, Page.MUSIC, Page.SPEC, Page.SETTINGS}[i]); return true; } }
+    if (Anim.get("po") > .5f && my >= navY && my < navY + 22) { int x = (width - (6 * 62 + 16)) / 2; for (int i = 0; i < 6; i++) if (mx >= x + 8 + i * 62 && mx < x + 70 + i * 62) { go(new Page[]{Page.MENU, Page.MUSIC, Page.LYRICS, Page.STYLE, Page.SPEC, Page.SETTINGS}[i]); return true; } }
     if (page == Page.NONE || Anim.get("pg") < .6f) return false; double lx = (mx - curOx) / curS, ly = (my - curOy) / curS;
     if (page == Page.MENU) { Page[] to = {Page.MUSIC, Page.SEARCH, Page.SPEC, Page.SETTINGS}; for (int i = 0; i < 4; i++) if (in(lx, ly, 14 + i * 100, 14, 92, 56)) go(to[i]); }
-    else if (page == Page.MUSIC) musicC(lx, ly); else if (page == Page.SEARCH) searchC(lx, ly); else if (page == Page.SETTINGS) settingsC(lx, ly);
+    else if (page == Page.MUSIC) musicC(lx, ly); else if (page == Page.SEARCH) searchC(lx, ly); else if (page == Page.SETTINGS) settingsC(lx, ly); else if (page == Page.LYRICS) lyricsC(lx, ly); else if (page == Page.STYLE) styleC(lx, ly);
     return true;
   }
   private void musicC(double lx, double ly) {
@@ -164,6 +216,7 @@ public class MinefyScreen extends Screen {
     if (Math.hypot(lx - 84, ly - 124) <= 13) p.toggle(); else if (Math.hypot(lx - 26, ly - 124) <= 10) p.shuffle = !p.shuffle; else if (Math.hypot(lx - 54, ly - 124) <= 10) p.prev(); else if (Math.hypot(lx - 114, ly - 124) <= 10) p.next(); else if (Math.hypot(lx - 142, ly - 124) <= 10) p.repeat = !p.repeat;
     else if (in(lx, ly, 10, 78, 148, 14) && p.track() != null && p.loaded) p.seek((lx - 14) / 140 * p.track().duration);
     else if (in(lx, ly, 178, 34, 242, 18)) go(Page.SEARCH);
+    if (in(lx, ly, 34, 140, 104, 16)) { sset(3, (int) Math.round(MathHelper.clamp((lx - 38) / 94.0, 0, 1) * 100 / 5) * 5); return; }
     for (int i = 0; i < 4; i++) if (in(lx, ly, 178 + i * 61, 14, 58, 14)) { p.tab = i; scrollT = 0; Anim.set("scroll", 0); }
     List<Integer> vis = p.list(TABMODE[p.tab]); if (ly >= 52 && ly < 164) for (int r = 0; r < vis.size(); r++) if (in(lx, ly, 178, Math.round(56 + rowOff(r) * 26), 242, 24)) { p.select(vis.get(r)); break; }
   }
@@ -175,9 +228,10 @@ public class MinefyScreen extends Screen {
     List<Integer> vis = p.list(SIDEMODE[p.view]); for (int r = 0; r < vis.size(); r++) { int y = Math.round(80 + rowOff(r) * 28); if (in(lx, ly, 128, y, 500, 26)) { Track q = p.tracks.get(vis.get(r)); if (in(lx, ly, 532, y + 6, 16, 14)) p.toggleFav(q); else p.select(vis.get(r)); return; } }
   }
   private void settingsC(double lx, double ly) {
-    for (int i = 0; i < 6; i++) if (in(lx, ly, 10, 12 + i * 24, 266, 22)) { tflip(i); return; }
+    for (int i = 0; i < 7; i++) if (in(lx, ly, 10, 12 + i * 24, 266, 22)) { tflip(i); return; }
     for (int i = 0; i < 4; i++) if (in(lx, ly, 416, 14 + i * 26, 112, 16)) { double f = MathHelper.clamp((lx - 420) / 100.0, 0, 1); int v = (int) Math.round((SMIN[i] + f * (SMAX[i] - SMIN[i])) / SSTEP[i]) * SSTEP[i]; sset(i, v); return; }
     if (in(lx, ly, 420, 14 + 4 * 26, 104, 16)) { p.cfg.source = (p.cfg.source + 1) % 4; p.source = p.cfg.source; p.cfg.save(); }
+    if (in(lx, ly, 300, 186, 118, 16)) { p.sp.reconnect(); return; } if (in(lx, ly, 424, 186, 76, 16)) { Track t = p.track(); if (t != null) t.refetch(p.cfg.lyricSource); return; } if (in(lx, ly, 506, 186, 62, 16)) { p.cfg.lyricSource = (p.cfg.lyricSource + 1) % 3; p.cfg.save(); }
   }
   @Override public boolean mouseScrolled(double mx, double my, double h, double v) {
     double lx = (mx - curOx) / curS, ly = (my - curOy) / curS;

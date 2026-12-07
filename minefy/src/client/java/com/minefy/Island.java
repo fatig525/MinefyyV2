@@ -20,11 +20,11 @@ public final class Island {
     String key = t == null ? "" : t.base; if (!key.equals(lastKey)) { lastKey = key; keyAt = System.currentTimeMillis(); } float ak = g.lyricsAnim ? Anim.ease((System.currentTimeMillis() - keyAt) / 420f) : 1f;
     c.getMatrices().pushMatrix(); float sc = 1 + .025f * hv, ccx = gx + gw / 2f, ccy = gy + gh / 2f; c.getMatrices().translate(ccx, ccy + (1 - vis) * -8); c.getMatrices().scale(sc, sc); c.getMatrices().translate(-ccx, -ccy);
     Glass.glass(c, gx, gy, gw, gh, Math.min(14, gh / 2), vis * (1 + .15f * hv));
-    int sz = Math.round(16 + 6 * ak), off = (22 - sz) / 2; Glass.rrectGradient(c, gx + 6 + off, gy + 3 + off, sz, sz, 6, t != null ? t.c1 : 0xC7CCD4, t != null ? t.c2 : 0x6F7A8C); if (ta < 250) Glass.rrect(c, gx + 6, gy + 3, 22, 22, 6, Glass.argb(255 - ta, 0x3A404A));
+    int sz = Math.round(16 + 6 * ak), off = (22 - sz) / 2; Glass.cover(c, gx + 6 + off, gy + 3 + off, sz, 6, t, ta);
     int pauseCx = gx + gw - 38, nextCx = gx + gw - 16, prevCx = gx + gw - 60, vx = gx + gw - 76 - Math.round(24 * e);
     int tw = vx - (gx + 34) - 6; String title = t != null ? t.title : "Nothing playing", art = t != null ? t.artist : "Press play in the Music page";
     txt(c, tr, tr.trimToWidth(title, tw), gx + 34, gy + 5, 0xFFFFFF, (int) (ta * (.4f + .6f * ak))); txt(c, tr, tr.trimToWidth(art, tw), gx + 34, gy + 15, 0xCDD0D6, ta);
-    if (g.visualizer) { float lv = p.playing ? p.audio.level : 0; long now = System.currentTimeMillis(); for (int i = 0; i < 6; i++) { float amp = p.playing ? (.2f + .8f * lv) * (.55f + .45f * (float) Math.sin(now / 130.0 + i * 1.4)) : .12f; int h = 2 + Math.round(amp * 14); c.fill(vx + i * 4, cy - h / 2, vx + i * 4 + 2, cy + (h + 1) / 2, Glass.argb(ta, 0xFFFFFF)); } }
+    if (g.visualizer) { float lv = p.playing ? p.level() : 0; long now = System.currentTimeMillis(); for (int i = 0; i < 6; i++) { float amp = p.playing ? (.2f + .8f * lv) * (.55f + .45f * (float) Math.sin(now / 130.0 + i * 1.4)) : .12f; int h = 2 + Math.round(amp * 14); c.fill(vx + i * 4, cy - h / 2, vx + i * 4 + 2, cy + (h + 1) / 2, Glass.argb(ta, 0xFFFFFF)); } }
     int ic = Glass.argb(ta, 0xFFFFFF);
     if (e > .02f) { circ(c, "isl.b0", prevCx, cy, it && Math.hypot(mx - prevCx, my - cy) <= 9, (int) (ta * e)); Glass.prev(c, prevCx, cy, 6, Glass.argb((int) (ta * e), 0xFFFFFF)); }
     circ(c, "isl.b1", pauseCx, cy, it && Math.hypot(mx - pauseCx, my - cy) <= 9, ta); if (p.playing) Glass.pause(c, pauseCx, cy, 8, ic); else Glass.play(c, pauseCx + 1, cy, 8, ic);

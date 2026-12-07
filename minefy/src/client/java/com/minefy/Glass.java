@@ -39,4 +39,18 @@ public final class Glass {
   public static void bars(DrawContext c, int x, int y, int col) { c.fill(x, y + 4, x + 3, y + 10, col); c.fill(x + 4, y, x + 7, y + 10, col); c.fill(x + 8, y + 3, x + 11, y + 10, col); }
   public static void gear(DrawContext c, int cx, int cy, int col) { for (int a = 0; a < 360; a += 45) { int px = cx + (int) Math.round(5 * Math.cos(Math.toRadians(a))), py = cy + (int) Math.round(5 * Math.sin(Math.toRadians(a))); c.fill(px - 1, py - 1, px + 1, py + 1, col); } for (int a = 0; a < 360; a += 40) { int px = cx + (int) Math.round(3 * Math.cos(Math.toRadians(a))), py = cy + (int) Math.round(3 * Math.sin(Math.toRadians(a))); c.fill(px, py, px + 1, py + 1, col); } }
   public static void cross(DrawContext c, int cx, int cy, int col) { for (int i = -3; i <= 3; i++) { c.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, col); c.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, col); } }
+  /** Cover lagu: gambar album dari tag ID3 (pixel art 32x32) atau gradien + logo nada bila tidak ada gambar. */
+  public static void cover(DrawContext c, int x, int y, int sz, int r, Track t, int ca) {
+    r = Math.min(r, sz / 2);
+    if (t != null && t.art != null) {
+      int n = Math.max(2, sz / 2);
+      for (int cy = 0; cy < n; cy++) { int py = cy * 2, ins = inset(Math.min(sz - 1, py + 1), sz, r); for (int cx = 0; cx < n; cx++) { int px = cx * 2; if (px + 2 <= ins || px >= sz - ins) continue; c.fill(x + px, y + py, x + px + 2, y + py + 2, t.art[(cy * 32 / n) * 32 + (cx * 32 / n)]); } }
+    } else {
+      rrectGradient(c, x, y, sz, sz, r, t != null ? t.c1 : 0xC7CCD4, t != null ? t.c2 : 0x6F7A8C);
+      if (sz >= 16) note(c, x + (sz - 10) / 2, y + (sz - 14) / 2, argb((int) (215 * ca / 255f), 0xFFFFFF));
+    }
+    if (ca < 250) rrect(c, x, y, sz, sz, r, argb(255 - ca, 0x3A404A));
+  }
+  public static void lines(DrawContext c, int x, int y, int col) { c.fill(x, y + 1, x + 10, y + 3, col); c.fill(x, y + 5, x + 7, y + 7, col); c.fill(x, y + 9, x + 10, y + 11, col); }
+  public static void palette(DrawContext c, int x, int y, int col) { rrect(c, x, y, 11, 11, 5, col); int d = argb(170, 0x3A404A); c.fill(x + 2, y + 4, x + 4, y + 6, d); c.fill(x + 5, y + 2, x + 7, y + 4, d); c.fill(x + 7, y + 5, x + 9, y + 7, d); }
 }

@@ -29,6 +29,6 @@ public class MinefyClient implements ClientModInitializer {
     HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of("minefy", "lyrics"), FloatingLyrics::render);
     HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of("minefy", "island"), (ctx, tick) -> { if (MinecraftClient.getInstance().currentScreen == null) Island.render(ctx, -1, -1, false); });
     ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> p.stop());
-    ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> p.audio.halt());
+    ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { p.audio.halt(); p.sp.stop(); });
   }
 }
