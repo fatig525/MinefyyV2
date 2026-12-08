@@ -14,7 +14,7 @@ public class MinefyScreen extends Screen {
   private static final String[] TABS = {"Playlist", "Library", "Recent", "Favorites"}, SIDE = {"Search", "Recently Played", "Favorites", "Playlists", "Local Files"}, SRC = {"All", "Spotify", "YouTube Music", "Local"},
     TGN = {"Enable Music Player", "Enable Dynamic Island", "Enable Audio Visualizer", "Enable Floating 3D Lyrics", "Enable Lyrics Animation", "Auto Sync Lyrics", "Follow Spotify"}, LSRC = {"Auto", "LRCLIB", "NetEase"}, SLN = {"Blur Intensity", "UI Scale", "Animation Speed", "Music Volume"};
   private static final int[] TABMODE = {3, 0, 1, 2}, SIDEMODE = {0, 1, 2, 3, 0}, SMIN = {0, 70, 50, 0}, SMAX = {100, 130, 200, 100}, SSTEP = {5, 5, 10, 5}, CHIPX = {128, 174, 246, 344}, CHIPW = {40, 66, 92, 54};
-  private static int[] dim(Page g) { return switch (g) { case MENU -> new int[]{420, 118}; case SEARCH -> new int[]{640, 232}; case SPEC -> new int[]{580, 150}; case SETTINGS -> new int[]{580, 210}; default -> new int[]{580, 170}; }; }
+  private static int[] dim(Page g) { return switch (g) { case MENU -> new int[]{420, 118}; case SEARCH -> new int[]{640, 232}; case SPEC -> new int[]{580, 150}; case SETTINGS -> new int[]{580, 210}; case LYRICS -> new int[]{580, 222}; default -> new int[]{580, 170}; }; }
   public MinefyScreen(Page start) {
     super(Text.literal("7Sins Music")); page = start; shown = start != Page.NONE ? start : (last == Page.NONE ? Page.MUSIC : last); int[] d = dim(shown);
     Anim.set("scr.open", 0); Anim.set("pg", 0); Anim.set("pw", d[0]); Anim.set("ph", d[1]); Anim.set("po", page == Page.NONE ? 0 : 1); Anim.set("nav.x", navIdx() * 62); Anim.set("scroll", 0); focusReq = start == Page.SEARCH;
@@ -168,19 +168,23 @@ public class MinefyScreen extends Screen {
   private int lyv(int i) { Config g = p.cfg; return i == 0 ? g.lyricSize : i == 1 ? g.lyricDist : g.lyricOpacity; }
   private void lset(int i, int v) { Config g = p.cfg; v = Math.max(LMIN[i], Math.min(LMAX[i], v)); if (i == 0) g.lyricSize = v; else if (i == 1) g.lyricDist = v; else g.lyricOpacity = v; g.save(); }
   private void lyricsR(DrawContext c, double lx, double ly, int ca) {
-    Config g = p.cfg; c.fill(284, 14, 285, 156, Glass.argb((int) (50 * ca /255f), 0xFFFFFF));
-    txt(c, "Lyrics", 14, 20, 0xFFFFFF, ca); tog(c, 242, 18, 3, ca); txt(c, "Lyrics Style", 14, 46, 0xFFFFFF, ca);
-    for (int i = 0; i < 2; i++) chip(c, "lm." + i, FloatingLyrics.MODES[i], 14 + i * 104, 60, 100, 18, g.lyricMode == i, lx, ly, ca);
-    txt(c, "Animation", 14, 86, 0xFFFFFF, ca);
-    for (int i = 0; i < 5; i++) chip(c, "la." + i, FloatingLyrics.ANIMS[i], 14 + (i % 3) * 88, 100 + (i / 3) * 22, 84, 18, g.lyricAnimType == i, lx, ly, ca);
-    String[] nm = {"Size", "Distance", "Opacity"}; for (int i = 0; i < 3; i++) slider(c, "lsl." + i, nm[i], 300, 16 + i * 24, lyv(i), LMIN[i], LMAX[i], lx, ly, ca);
-    Glass.rrect(c, 300, 92, 266, 64, 14, Glass.argb((int) (46 * ca / 255f), 0x10141B)); FloatingLyrics.preview(c, textRenderer, "The sky sings along with you", g.lyricAnimType, 433, 124, 1.5f * g.lyricSize / 100f, ca);
+    Config g = p.cfg; int dv = Glass.argb((int) (50 * ca / 255f), 0xFFFFFF); c.fill(284, 14, 285, 124, dv);
+    txt(c, "Lyrics", 14, 20, 0xFFFFFF, ca); tog(c, 242, 18, 3, ca); txt(c, "Lyrics Style", 14, 44, 0xFFFFFF, ca);
+    for (int i = 0; i < 2; i++) chip(c, "lm." + i, FloatingLyrics.MODES[i], 14 + i * 104, 56, 100, 16, g.lyricMode == i, lx, ly, ca);
+    txt(c, "Animation", 14, 78, 0xFFFFFF, ca);
+    for (int i = 0; i < 5; i++) chip(c, "la." + i, FloatingLyrics.ANIMS[i], 14 + (i % 3) * 88, 90 + (i / 3) * 20, 84, 16, g.lyricAnimType == i, lx, ly, ca);
+    String[] nm = {"Size", "Distance", "Opacity"}; for (int i = 0; i < 3; i++) slider(c, "lsl." + i, nm[i], 300, 14 + i * 24, lyv(i), LMIN[i], LMAX[i], lx, ly, ca);
+    Glass.rrect(c, 300, 88, 266, 38, 12, Glass.argb((int) (46 * ca / 255f), 0x10141B)); FloatingLyrics.preview(c, textRenderer, "The sky sings along with you", g.lyricAnimType, 433, 107, 1.2f * g.lyricSize / 100f, ca);
+    c.fill(14, 130, 566, 131, dv); txt(c, "Font  -  " + LyricFont.NAMES[Math.max(0, Math.min(17, g.lyricFont))], 14, 136, 0xFFFFFF, ca);
+    for (int i = 0; i < 18; i++) { boolean av = LyricFont.available(i); chip(c, "lf." + i, LyricFont.NAMES[i], 14 + (i % 6) * 93, 148 + (i / 6) * 20, 89, 16, g.lyricFont == i, lx, ly, av ? ca : (int) (ca * .35f)); }
+    String eng = TexBackend.AVAILABLE ? "Font engine: ON  (font belum terunduh: " + LyricFont.missing() + ")" : "Font engine: OFF  (build mode aman - hanya font Minecraft)"; txt(c, eng, 14, 208, 0xB8BCC2, ca);
   }
   private void lyricsC(double lx, double ly) {
     Config g = p.cfg; if (in(lx, ly, 10, 14, 266, 22)) { tflip(3); return; }
-    for (int i = 0; i < 2; i++) if (in(lx, ly, 14 + i * 104, 60, 100, 18)) { g.lyricMode = i; g.save(); return; }
-    for (int i = 0; i < 5; i++) if (in(lx, ly, 14 + (i % 3) * 88, 100 + (i / 3) * 22, 84, 18)) { g.lyricAnimType = i; g.save(); return; }
-    for (int i = 0; i < 3; i++) if (in(lx, ly, 376, 16 + i * 24, 128, 16)) { lset(i, sliderVal(lx, 300, LMIN[i], LMAX[i], 10)); return; }
+    for (int i = 0; i < 2; i++) if (in(lx, ly, 14 + i * 104, 56, 100, 16)) { g.lyricMode = i; g.save(); return; }
+    for (int i = 0; i < 5; i++) if (in(lx, ly, 14 + (i % 3) * 88, 90 + (i / 3) * 20, 84, 16)) { g.lyricAnimType = i; g.save(); return; }
+    for (int i = 0; i < 3; i++) if (in(lx, ly, 376, 14 + i * 24, 128, 16)) { lset(i, sliderVal(lx, 300, LMIN[i], LMAX[i], 10)); return; }
+    for (int i = 0; i < 18; i++) if (in(lx, ly, 14 + (i % 6) * 93, 148 + (i / 6) * 20, 89, 16) && LyricFont.available(i)) { g.lyricFont = i; g.save(); return; }
   }
   private void styleR(DrawContext c, double lx, double ly, int ca) {
     Config g = p.cfg; int hov = -1;
@@ -192,7 +196,7 @@ public class MinefyScreen extends Screen {
     }
     txt(c, "Text Color  -  " + FloatingLyrics.THEME_NAMES[hov >= 0 ? hov : g.lyricTheme], 14, 14, 0xFFFFFF, ca);
     txt(c, "Effect", 14, 82, 0xFFFFFF, ca); for (int i = 0; i < 4; i++) chip(c, "fx." + i, FloatingLyrics.FX[i], 14 + i * 64, 94, 60, 16, g.lyricFx == i, lx, ly, ca);
-    txt(c, "Font: Minecraft  (font lain menyusul)", 300, 82, 0xB8BCC2, ca); txt(c, "Bold text", 300, 98, 0xFFFFFF, ca); tog(c, 380, 96, 7, ca);
+    txt(c, "Font: " + LyricFont.NAMES[Math.max(0, Math.min(17, p.cfg.lyricFont))] + "  (ubah di menu Lyrics)", 300, 82, 0xB8BCC2, ca); txt(c, "Bold text", 300, 98, 0xFFFFFF, ca); tog(c, 380, 96, 7, ca);
     Glass.rrect(c, 14, 118, 552, 42, 14, Glass.argb((int) (46 * ca / 255f), 0x10141B)); FloatingLyrics.preview(c, textRenderer, "The sky sings along with you", g.lyricAnimType, 290, 139, 1.7f * g.lyricSize / 100f, ca);
   }
   private void styleC(double lx, double ly) {

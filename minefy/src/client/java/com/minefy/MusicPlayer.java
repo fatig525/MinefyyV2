@@ -10,7 +10,7 @@ public class MusicPlayer {
   public final List<Track> tracks = new CopyOnWriteArrayList<>(); public final LinkedList<Integer> recent = new LinkedList<>(); private final Set<String> known = ConcurrentHashMap.newKeySet();
   public final AudioEngine audio = new AudioEngine(); public final SpotifyBridge sp = SpotifyBridge.I; public Config cfg = Config.load();
   public volatile int cur = -1; public volatile boolean playing, loaded, shuffle, repeat, scanning, forceLocal; public String query = ""; public int tab = 1, view, source = cfg.source;
-  public volatile Track spot; private long spotStamp = -1, forceAt; private int lastVol = -1; private long volIgnore; private int[] lastArt; private boolean bridgeOn, wasSpot;
+  public volatile Track spot; private long spotStamp = -1, forceAt; private int lastVol = -1; private long volIgnore; private long lastArtStamp = -1; private boolean bridgeOn, wasSpot;
   private final Random rnd = new Random();
   public static File musicDir() { File d = FabricLoader.getInstance().getConfigDir().resolve("minefy/music").toFile(); d.mkdirs(); return d; }
   public static File lyricsDir() { File d = FabricLoader.getInstance().getConfigDir().resolve("minefy/lyrics").toFile(); d.mkdirs(); return d; }
@@ -58,8 +58,8 @@ public class MusicPlayer {
   public void tick() {
     audio.setVolume(cfg.volume / 100f);
     if (cfg.followSpotify && !bridgeOn) { bridgeOn = true; sp.start(); } else if (!cfg.followSpotify && bridgeOn) { bridgeOn = false; sp.stop(); }
-    if (sp.session && sp.trackStamp != spotStamp) { spotStamp = sp.trackStamp; spot = Track.remote(sp.title, sp.artist, sp.album, sp.dur); lastArt = null; spot.ensureLyrics(); }
-    Track s = spot; if (s != null && sp.art != lastArt) { lastArt = sp.art; s.art = lastArt; }
+    if (sp.session && sp.trackStamp != spotStamp) { spotStamp = sp.trackStamp; if (spot != null) spot.release(); spot = Track.remote(sp.title, sp.artist, sp.album, sp.dur); lastArtStamp = -1; spot.ensureLyrics(); }
+    Track s = spot; if (s != null && sp.artStamp != lastArtStamp) { lastArtStamp = sp.artStamp; s.setArt(sp.art, sp.artBig, sp.artSmall); }
     if (forceLocal && sp.session && sp.playing && System.currentTimeMillis() - forceAt > 2500) { forceLocal = false; audio.halt(); }
     boolean sm = spotMode();
     if (sm) { playing = sp.playing; loaded = true; wasSpot = true; syncVolume(); return; }

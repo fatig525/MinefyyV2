@@ -13,7 +13,7 @@ import java.util.Locale;
  */
 public final class SpotifyBridge {
   public static final SpotifyBridge I = new SpotifyBridge();
-  public volatile boolean session, playing; public volatile String title = "", artist = "", album = "", status = "Belum dimulai"; public volatile double dur; public volatile float volume = -1; public volatile long trackStamp; public volatile int[] art;
+  public volatile boolean session, playing; public volatile String title = "", artist = "", album = "", status = "Belum dimulai"; public volatile double dur; public volatile float volume = -1; public volatile long trackStamp; public volatile int[] art; public volatile byte[] artBig, artSmall; public volatile long artStamp;
   private volatile double basePos; private volatile long baseAt = System.nanoTime(); private Process proc, vproc; private Writer in, vin; private volatile boolean want;
   public static boolean supported() { return System.getProperty("os.name", "").toLowerCase().contains("win"); }
   public double position() { double p = basePos + (playing ? (System.nanoTime() - baseAt) / 1e9 : 0); return dur > 0 ? Math.min(p, dur) : p; }
@@ -42,8 +42,8 @@ public final class SpotifyBridge {
     else if (t.equals("state")) {
       String nt = o.get("title").getAsString(), na = o.get("artist").getAsString(); boolean changed = !(nt.equals(title) && na.equals(artist));
       album = o.get("album").getAsString(); dur = o.get("dur").getAsDouble(); basePos = o.get("pos").getAsDouble(); baseAt = System.nanoTime(); playing = o.get("playing").getAsBoolean(); status = "Terhubung";
-      if (changed) { title = nt; artist = na; art = null; trackStamp++; } session = true;
-    } else if (t.equals("art")) { try { art = Meta.decode(Base64.getDecoder().decode(o.get("b64").getAsString())); } catch (Exception ignored) {} }
+      if (changed) { title = nt; artist = na; art = null; artBig = null; artSmall = null; artStamp++; trackStamp++; } session = true;
+    } else if (t.equals("art")) { try { Meta.Img im = Meta.decodeAll(Base64.getDecoder().decode(o.get("b64").getAsString())); if (im != null) { artBig = im.big(); artSmall = im.small(); art = im.px(); artStamp++; } } catch (Exception ignored) {} }
   }
   private void readVol(Process p) { try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) { String l; while ((l = r.readLine()) != null) if (l.startsWith("vol ")) try { volume = Float.parseFloat(l.substring(4).trim()); } catch (Exception ignored) {} } catch (IOException ignored) {} }
   private void pollVol(Process p) { try { while (p.isAlive() && want) { cmdV("get"); Thread.sleep(1500); } } catch (InterruptedException ignored) {} }

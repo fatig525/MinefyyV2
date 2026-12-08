@@ -42,6 +42,7 @@ public final class Glass {
   /** Cover lagu: gambar album dari tag ID3 (pixel art 32x32) atau gradien + logo nada bila tidak ada gambar. */
   public static void cover(DrawContext c, int x, int y, int sz, int r, Track t, int ca) {
     r = Math.min(r, sz / 2);
+    if (t != null) { boolean big = sz >= 40; net.minecraft.util.Identifier id = t.hd(big); if (id != null) { int S = big ? Meta.BIG : Meta.SMALL; c.getMatrices().pushMatrix(); c.getMatrices().translate(x, y); float k = sz / (float) S; c.getMatrices().scale(k, k); TexBackend.draw(c, id, 0, 0, 0, 0, S, S, S, S, argb(ca, 0xFFFFFF)); c.getMatrices().popMatrix(); return; } }
     if (t != null && t.art != null) {
       int n = Math.max(2, sz / 2);
       for (int cy = 0; cy < n; cy++) { int py = cy * 2, ins = inset(Math.min(sz - 1, py + 1), sz, r); for (int cx = 0; cx < n; cx++) { int px = cx * 2; if (px + 2 <= ins || px >= sz - ins) continue; c.fill(x + px, y + py, x + px + 2, y + py + 2, t.art[(cy * 32 / n) * 32 + (cx * 32 / n)]); } }

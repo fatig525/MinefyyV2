@@ -1,6 +1,7 @@
 package com.minefy;
 import java.io.File;
 import java.nio.file.Files;
+import net.minecraft.util.Identifier;
 import java.util.*;
 import java.util.regex.*;
 /** Satu lagu: file lokal, atau lagu "remote" (dari Spotify) yang hanya punya metadata + lirik. */
@@ -8,13 +9,13 @@ public class Track {
   /** ws = waktu mulai per karakter (detik, relatif terhadap awal baris) bila lirik word-by-word tersedia, selain itu null. */
   public record Line(double time, String text, float[] ws) {}
   private static final int[][] PAL = {{0xC7CCD4,0x6F7A8C},{0xF3D9B0,0xC47F4B},{0xE6ECEF,0x8AA0AD},{0x9AA5B2,0x2E3745},{0xD9D9D6,0x7B7B78}};
-  public final File file; public final String title, artist, album, base, playlist; public volatile int[] art; public final double duration; public final int c1, c2; private final File lrcFile;
+  public final File file; public final String title, artist, album, base, playlist; public volatile int[] art; public volatile byte[] pngBig, pngSmall; private Identifier idBig, idSmall; private static int N; private final int uid = N++; public final double duration; public final int c1, c2; private final File lrcFile;
   public volatile List<Line> lyrics = List.of(); public volatile String status = ""; private boolean fetching;
   public Track(File f, String playlist) throws Exception {
     file = f; this.playlist = playlist; base = f.getName().replaceAll("\\.[^.]+$", ""); int i = base.indexOf(" - ");
-    Meta.Info m = f.getName().toLowerCase().endsWith(".mp3") ? Meta.read(f) : new Meta.Info(null, null, null, null);
+    Meta.Info m = f.getName().toLowerCase().endsWith(".mp3") ? Meta.read(f) : new Meta.Info(null, null, null, null, null, null);
     String fa = i > 0 ? base.substring(0, i).trim() : "Unknown artist", ft = i > 0 ? base.substring(i + 3).trim() : base;
-    artist = m.artist() != null ? m.artist() : fa; title = m.title() != null ? m.title() : ft; album = m.album() != null ? m.album() : ""; art = m.art();
+    artist = m.artist() != null ? m.artist() : fa; title = m.title() != null ? m.title() : ft; album = m.album() != null ? m.album() : ""; art = m.art(); pngBig = m.big(); pngSmall = m.small();
     duration = Pcm.duration(f); int[] p = PAL[Math.floorMod(base.hashCode(), PAL.length)]; c1 = p[0]; c2 = p[1]; lrcFile = new File(f.getParentFile(), base + ".lrc"); lyrics = parseLrc(lrcFile);
   }
   private Track(String title, String artist, String album, double dur) {
@@ -22,6 +23,14 @@ public class Track {
     int[] p = PAL[Math.floorMod(base.hashCode(), PAL.length)]; c1 = p[0]; c2 = p[1]; lrcFile = new File(MusicPlayer.lyricsDir(), base + ".lrc"); lyrics = parseLrc(lrcFile);
   }
   public static Track remote(String title, String artist, String album, double dur) { return new Track(title, artist, album, dur); }
+  public void setArt(int[] px, byte[] big, byte[] small) { release(); pngBig = big; pngSmall = small; art = px; }
+  /** Tekstur HD (dibuat malas di render thread). null bila mesin tekstur mati atau tidak ada gambar. */
+  public Identifier hd(boolean big) {
+    if (!TexBackend.AVAILABLE) return null; byte[] png = big ? pngBig : pngSmall; if (png == null) return null; Identifier id = big ? idBig : idSmall;
+    if (id == null) { id = TexBackend.create("c" + uid + (big ? "b" : "s"), png); if (id == null) { if (big) pngBig = null; else pngSmall = null; return null; } if (big) idBig = id; else idSmall = id; }
+    return id;
+  }
+  public void release() { if (idBig != null) { TexBackend.destroy(idBig); idBig = null; } if (idSmall != null) { TexBackend.destroy(idSmall); idSmall = null; } }
   public boolean isRemote() { return file == null; }
   public File lrc() { return lrcFile; }
   public boolean hasWords() { for (Line l : lyrics) if (l.ws() != null) return true; return false; }

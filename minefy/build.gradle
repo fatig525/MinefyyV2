@@ -15,3 +15,35 @@ dependencies {
 processResources { inputs.property 'version', project.version; filesMatching('fabric.mod.json') { expand 'version': project.version } }
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
 java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21; withSourcesJar() }
+
+// ---- Mesin tekstur HD + font: aktif hanya dengan -PuseTextures=true; tanpa itu dipakai stub (mode aman) ----
+def useTex = project.hasProperty('useTextures')
+sourceSets.client.java.srcDir(useTex ? 'src/tex-real/java' : 'src/tex-stub/java')
+def fontsOut = layout.buildDirectory.dir('generated/fonts').get().asFile
+def fontSrc = [
+  'righteous.ttf': ['righteous/Righteous-Regular.ttf'], 'poppins.ttf': ['poppins/Poppins-SemiBold.ttf'], 'lobster.ttf': ['lobster/Lobster-Regular.ttf'],
+  'caveatbrush.ttf': ['caveatbrush/CaveatBrush-Regular.ttf'], 'bebasneue.ttf': ['bebasneue/BebasNeue-Regular.ttf'], 'fredoka.ttf': ['fredoka/Fredoka%5Bwdth%2Cwght%5D.ttf'],
+  'comfortaa.ttf': ['comfortaa/Comfortaa%5Bwght%5D.ttf'], 'pacifico.ttf': ['pacifico/Pacifico-Regular.ttf'], 'yellowtail.ttf': ['yellowtail/Yellowtail-Regular.ttf'],
+  'damion.ttf': ['damion/Damion-Regular.ttf'], 'marckscript.ttf': ['marckscript/MarckScript-Regular.ttf'], 'courgette.ttf': ['courgette/Courgette-Regular.ttf'],
+  'norican.ttf': ['norican/Norican-Regular.ttf'], 'grandhotel.ttf': ['grandhotel/GrandHotel-Regular.ttf'], 'yesteryear.ttf': ['yesteryear/Yesteryear-Regular.ttf'],
+  'quicksand.ttf': ['quicksand/Quicksand%5Bwght%5D.ttf'], 'outfit.ttf': ['outfit/static/Outfit-Bold.ttf', 'outfit/Outfit%5Bwght%5D.ttf']
+]
+tasks.register('fetchFonts') {
+  doLast {
+    def d = new File(fontsOut, 'assets/minefy/fonts'); d.mkdirs()
+    fontSrc.each { name, paths ->
+      def f = new File(d, name)
+      if (f.exists() && f.length() > 2000) return
+      for (p in paths) {
+        try {
+          def conn = new URL('https://raw.githubusercontent.com/google/fonts/main/ofl/' + p).openConnection()
+          conn.connectTimeout = 15000; conn.readTimeout = 40000
+          def bytes = conn.inputStream.bytes
+          if (bytes.length > 2000) { f.bytes = bytes; break }
+        } catch (Exception e) { println "fetchFonts ${name}: ${e.message}" }
+      }
+    }
+  }
+}
+sourceSets.client.resources.srcDir(fontsOut)
+tasks.named('processClientResources') { dependsOn 'fetchFonts' }
